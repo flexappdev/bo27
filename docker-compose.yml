@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  bo27:
+    build: .
+    container_name: bo27
+    ports:
+      - "2727:2727"
+    environment:
+      - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB=BO27DB
+    env_file:
+      - .env
+    depends_on:
+      - mongodb
+      - redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:2727/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  mongodb:
+    image: mongo:7.0
+    container_name: bo27-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: bo27-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  # Optional: LocalStack for S3 testing
+  localstack:
+    image: localstack/localstack:latest
+    container_name: bo27-localstack
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - DEFAULT_REGION=us-east-1
+    volumes:
+      - localstack_data:/var/lib/localstack
+    profiles:
+      - testing
+
+volumes:
+  mongodb_data:
+  redis_data:
+  localstack_data:
